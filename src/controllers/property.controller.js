@@ -186,20 +186,21 @@ class PropertyController {
         if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
             const { name, email, phone, message } = req.body || {};
-            // Point 15 — name, email and phone are mandatory on every enquiry.
+            // Point 15 — only name and phone are mandatory; email is optional (validated when present).
             if (!name || !String(name).trim()) {
                 return response.error(res, "Name is required", 400);
-            }
-            if (!email || !/^\S+@\S+\.\S+$/.test(String(email))) {
-                return response.error(res, "A valid Email is required", 400);
             }
             const digits = String(phone || "").replace(/\D/g, "");
             if (digits.length < 10 || digits.length > 15) {
                 return response.error(res, "A valid Phone number is required", 400);
             }
+            const trimmedEmail = email ? String(email).trim() : "";
+            if (trimmedEmail && !/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+                return response.error(res, "Email is invalid", 400);
+            }
             await propertyService.addInterest(req.user.id, req.params.propertyId, message || null, {
                 name: String(name).trim(),
-                email: String(email).trim(),
+                email: trimmedEmail || null,
                 phone: digits,
             });
             return response.success(res, "Interest logged successfully");
