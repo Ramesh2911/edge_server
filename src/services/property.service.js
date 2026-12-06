@@ -605,10 +605,13 @@ class PropertyService {
     async getInterestsForUser(userId) {
         const rows = await executeQuery(
             `SELECT i.id, i.user_id AS sender_id, i.property_id, i.message, i.status, i.created_at,
+                    i.name AS form_name, i.phone AS form_phone, i.email AS form_email,
                     p.property_title, p.price, p.property_for, p.property_type, p.city, p.address, p.state,
                     p.user_id AS owner_id,
                     CASE WHEN i.user_id = ? THEN 'sent' ELSE 'received' END AS direction,
-                    s.full_name AS sender_name, s.mobile AS sender_mobile, s.email AS sender_email,
+                    COALESCE(i.name, s.full_name) AS sender_name,
+                    COALESCE(i.phone, s.mobile) AS sender_mobile,
+                    COALESCE(i.email, s.email) AS sender_email,
                     o.full_name AS owner_name, o.mobile AS owner_mobile, o.email AS owner_email
              FROM property_inquiries i
              JOIN properties p ON p.id = i.property_id
