@@ -27,8 +27,14 @@ class LeadController {
 
     async getRequirementById(req, res) {
         try {
+            const adminRoles = [ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B];
+            const isAdmin = adminRoles.includes(req.user.role_id);
             const data = await leadService.getRequirementById(req.params.id);
             if (!data) return response.error(res, "Requirement not found", 404);
+            // Ownership: non-admins may only read their own requirement (contact privacy).
+            if (!isAdmin && Number(data.user_id) !== Number(req.user.id)) {
+                return response.error(res, "Not authorized to view this requirement", 403);
+            }
             return response.success(res, "Requirement details loaded", data);
         } catch (err) { return response.error(res, err.message, 500); }
     }
