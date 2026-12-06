@@ -68,7 +68,7 @@ class PropertyController {
     async createProperty(req, res) {
         if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
-            const propertyId = await propertyService.createProperty(req.body, req.user.id, req.files);
+            const propertyId = await propertyService.createProperty(req.body, req.user.id, req.files, req.user.role_id);
             return response.success(res, "Property created successfully", { propertyId }, 201);
         } catch (err) { return response.error(res, err.message, 500); }
     }

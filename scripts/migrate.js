@@ -19,6 +19,7 @@ const MIGRATIONS = [
         table: "properties",
         columns: [
             ["view_count", "INT NOT NULL DEFAULT 0"],
+            ["poster_type", "VARCHAR(20) DEFAULT NULL"],
         ],
     },
     {
