@@ -108,11 +108,15 @@ class PropertyService {
         });
     }
 
-    async createProperty(data, userId, files) {
+    async createProperty(data, userId, files, roleId) {
         const floorPlans = files && Array.isArray(files.floor_plan) ? files.floor_plan : [];
         const floorPlan = floorPlans[0] ? floorPlans[0].filename : null;
-        const sql = `INSERT INTO properties (user_id, category_id, property_title, property_for, property_type, price, area, area_unit, bedroom, bathroom, balcony, parking, furnishing, ownership, construction_status, possession_date, description, address, city, state, country, pincode, latitude, longitude, floor_plan, property_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Pending')`;
-        const values = [userId, data.category_id, data.property_title, data.property_for, data.property_type, data.price, data.area, data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan];
+        // Poster category frozen at create time: form value wins, else map from user's role.
+        const POSTER_TYPES = ["Owner", "Broker", "Developer"];
+        const ROLE_POSTER = { 4: "Owner", 5: "Broker", 6: "Developer" };
+        let posterType = POSTER_TYPES.includes(data.poster_type) ? data.poster_type : (ROLE_POSTER[Number(roleId)] || "Owner");
+        const sql = `INSERT INTO properties (user_id, category_id, property_title, property_for, property_type, price, area, area_unit, bedroom, bathroom, balcony, parking, furnishing, ownership, construction_status, possession_date, description, address, city, state, country, pincode, latitude, longitude, floor_plan, poster_type, property_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Pending')`;
+        const values = [userId, data.category_id, data.property_title, data.property_for, data.property_type, data.price, data.area, data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan, posterType];
         const res = await executeQuery(sql, values);
 
         await executeQuery("INSERT INTO property_verification (property_id) VALUES (?)", [res.insertId]);
@@ -151,7 +155,7 @@ class PropertyService {
         const roleId = Number(user && user.role_id);
         const isAdmin = roleId === 1 || roleId === 2 || roleId === 3;
 
-        const [[owned]] = await db.query("SELECT id, user_id FROM properties WHERE id=?", [id]);
+        const [[owned]] = await db.query("SELECT id, user_id, property_status FROM properties WHERE id=?", [id]);
         if (!owned) {
             const err = new Error("Property not found");
             err.status = 404;
@@ -159,6 +163,12 @@ class PropertyService {
         }
         if (!isAdmin && Number(owned.user_id) !== Number(userId)) {
             const err = new Error("You are not authorized to update this property");
+            err.status = 403;
+            throw err;
+        }
+        // Strict lock: once Approved, only admins may edit.
+        if (!isAdmin && owned.property_status === "Approved") {
+            const err = new Error("Approved properties can only be edited by admin");
             err.status = 403;
             throw err;
         }
