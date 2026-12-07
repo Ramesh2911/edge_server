@@ -821,6 +821,12 @@ class PropertyService {
     async setFeatured(id, featured) { return await executeQuery("UPDATE properties SET featured=? WHERE id=?", [featured, id]); }
     async getPropertyList() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY created_at DESC")); }
     async getPopularProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY view_count DESC, created_at DESC LIMIT 12")); }
+    // Note 19 — admin rank-wise top properties by views (point 19)
+    async getTopPropertiesByViews() {
+        return await this.attachImages(
+            await executeQuery("SELECT id, property_title, city, price, view_count, property_status, featured, created_at FROM properties WHERE property_status = 'Approved' ORDER BY view_count DESC, created_at DESC LIMIT 15")
+        );
+    }
     async incrementViews(id) { return await executeQuery("UPDATE properties SET view_count = view_count + 1 WHERE id = ?", [id]); }
 
     // Public browse feed — filters + sorting + pagination.
