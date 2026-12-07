@@ -796,41 +796,7 @@ Status: Pending review in admin.`,
         );
 
         // Point 18 — automated email to the customer on final Approve / Reject.
-        if (
-            previousStatus !== globalPropertyStatus &&
-            (globalPropertyStatus === "Approved" || globalPropertyStatus === "Rejected")
-        ) {
-            try {
-                const [[prop]] = await db.query(
-                    `SELECT p.property_title, p.id, u.email, u.full_name
-                     FROM properties p LEFT JOIN users u ON u.id = p.user_id
-                     WHERE p.id = ?`,
-                    [propertyId]
-                );
-                const { sendMail, wrapTemplate } = require("../utils/mailer");
-                const approved = globalPropertyStatus === "Approved";
-                const title = approved ? "Your Property Has Been Approved" : "Your Property Was Not Approved";
-                const body = approved
-                    ? `Congratulations${prop && prop.full_name ? " " + prop.full_name : ""}! Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) has been reviewed and is now live on Edge Realty.`
-                    : `Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) was reviewed and could not be published. Please edit the details and resubmit, or contact support for help.`;
-                if (prop && prop.email) {
-                    await sendMail({ to: prop.email, subject: title, html: wrapTemplate(title, body) });
-                }
-                // In-app notification for the owner as well.
-                const [[ownerRow]] = await db.query("SELECT user_id FROM properties WHERE id = ?", [propertyId]);
-                if (ownerRow && ownerRow.user_id) {
-                    const notificationService = require("./notification.service");
-                    await notificationService.create(
-                        ownerRow.user_id,
-                        "PROPERTY_STATUS",
-                        title,
-                        body.replace(/<[^>]+>/g, ""),
-                        "property",
-                        propertyId
-                    );
-                }
-            } catch (e) { /* silent */ }
-        }
+        await this.sendStatusChangeNotifications(propertyId, globalPropertyStatus, previousStatus);
 
         // Log activity
         try {
@@ -855,7 +821,52 @@ Status: Pending review in admin.`,
         };
     }
 
-    async changeStatus(id, status) { return await executeQuery("UPDATE properties SET property_status=? WHERE id=?", [status, id]); }
+    // Point 18 — automated email + in-app notify on final Approve / Reject.
+    async sendStatusChangeNotifications(propertyId, newStatus, previousStatus) {
+        if (
+            previousStatus === newStatus ||
+            (newStatus !== "Approved" && newStatus !== "Rejected")
+        ) {
+            return;
+        }
+        try {
+            const [[prop]] = await db.query(
+                `SELECT p.property_title, p.id, u.email, u.full_name
+                 FROM properties p LEFT JOIN users u ON u.id = p.user_id
+                 WHERE p.id = ?`,
+                [propertyId]
+            );
+            const { sendMail, wrapTemplate } = require("../utils/mailer");
+            const approved = newStatus === "Approved";
+            const title = approved ? "Your Property Has Been Approved" : "Your Property Was Not Approved";
+            const body = approved
+                ? `Congratulations${prop && prop.full_name ? " " + prop.full_name : ""}! Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) has been reviewed and is now live on Edge Realty.`
+                : `Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) was reviewed and could not be published. Please edit the details and resubmit, or contact support for help.`;
+            if (prop && prop.email) {
+                await sendMail({ to: prop.email, subject: title, html: wrapTemplate(title, body) });
+            }
+            const [[ownerRow]] = await db.query("SELECT user_id FROM properties WHERE id = ?", [propertyId]);
+            if (ownerRow && ownerRow.user_id) {
+                const notificationService = require("./notification.service");
+                await notificationService.create(
+                    ownerRow.user_id,
+                    "PROPERTY_STATUS",
+                    title,
+                    body.replace(/<[^>]+>/g, ""),
+                    "property",
+                    propertyId
+                );
+            }
+        } catch (e) { /* silent */ }
+    }
+
+    async changeStatus(id, status) {
+        const [[prev]] = await db.query("SELECT property_status FROM properties WHERE id=?", [id]);
+        const previousStatus = prev ? prev.property_status : null;
+        await executeQuery("UPDATE properties SET property_status=? WHERE id=?", [status, id]);
+        // Point 18 — super-admin direct status change also mails the owner.
+        await this.sendStatusChangeNotifications(id, status, previousStatus);
+    }
     async setFeatured(id, featured) { return await executeQuery("UPDATE properties SET featured=? WHERE id=?", [featured, id]); }
     async getPropertyList() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY created_at DESC")); }
     async getPopularProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY view_count DESC, created_at DESC LIMIT 12")); }
