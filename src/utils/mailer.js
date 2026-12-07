@@ -35,4 +35,11 @@ const wrapTemplate = (title, body) => `
     </div>
   </div>`;
 
-module.exports = { sendMail, wrapTemplate };
+// Fire-and-forget admin inbox notify (enquiry / new property post).
+const notifyAdmin = async ({ title, body }) => {
+    const to = process.env.MAIL_ADMIN || process.env.MAIL_USER;
+    if (!to) return false;
+    return sendMail({ to, subject: `[Edge Realty] ${title}`, html: wrapTemplate(title, body) });
+};
+
+module.exports = { sendMail, wrapTemplate, notifyAdmin };

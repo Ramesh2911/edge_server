@@ -146,6 +146,24 @@ class PropertyService {
             await activityService.logActivity(userId, "PROPERTY_CREATED", "property", res.insertId, `New property "${data.property_title}" created`, null);
         } catch (e) { /* silent */ }
 
+        // Admin inbox — new property posted (fire-and-forget)
+        try {
+            const { notifyAdmin } = require("../utils/mailer");
+            const price = data.price != null ? String(data.price) : "";
+            const loc = [data.city, data.state].filter(Boolean).join(", ");
+            await notifyAdmin({
+                title: "New Property Posted",
+                body: `A new listing was submitted for review.<br/><br/>
+<strong>Title:</strong> ${data.property_title || "—"}<br/>
+<strong>Type:</strong> ${data.property_type || "—"} ${data.property_for ? `(${data.property_for})` : ""}<br/>
+<strong>Price:</strong> ${price || "—"}<br/>
+<strong>Location:</strong> ${loc || data.address || "—"}<br/>
+<strong>Poster:</strong> ${posterType}<br/>
+<strong>Property ID:</strong> #${res.insertId}<br/><br/>
+Status: Pending review in admin.`,
+            });
+        } catch (e) { /* silent */ }
+
         return res.insertId;
     }
 
@@ -570,6 +588,26 @@ class PropertyService {
                     );
                 }
             }
+        } catch (e) { /* silent */ }
+
+        // Admin inbox — new property enquiry (fire-and-forget)
+        try {
+            const { notifyAdmin } = require("../utils/mailer");
+            const propRow = await this.getPropertyById(propertyId);
+            const propTitle = propRow && propRow.property_title ? propRow.property_title : `#${propertyId}`;
+            const enqName = contact.name || "A buyer";
+            const enqPhone = contact.phone || "not provided";
+            const enqEmail = contact.email || "not provided";
+            const safeMsg = message ? String(message).replace(/</g, "&lt;") : "—";
+            await notifyAdmin({
+                title: "New Property Enquiry",
+                body: `Someone is interested in a listing.<br/><br/>
+<strong>Property:</strong> ${propTitle} (#${propertyId})<br/>
+<strong>Name:</strong> ${enqName}<br/>
+<strong>Phone:</strong> ${enqPhone}<br/>
+<strong>Email:</strong> ${enqEmail}<br/>
+<strong>Message:</strong> ${safeMsg}`,
+            });
         } catch (e) { /* silent */ }
 
         // Admins see every new enquiry (point 7).
