@@ -298,6 +298,16 @@ class PropertyController {
         }
     }
 
+    // Note 19 — admin top-15 properties ranked by views
+    async getTopViews(req, res) {
+        try {
+            const data = await propertyService.getTopPropertiesByViews();
+            return response.success(res, "Top properties by views loaded", data);
+        } catch (err) {
+            return response.error(res, err.message, 500);
+        }
+    }
+
     // Public browse feed — top-level { listings, total, page, totalPages, limit }
     async browseProperties(req, res) {
         try {
