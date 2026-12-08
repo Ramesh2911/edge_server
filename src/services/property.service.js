@@ -535,9 +535,23 @@ Status: Pending review in admin.`,
     async getLatestProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status='Approved' ORDER BY created_at DESC LIMIT 10")); }
 
     async getDashboardStats(userId) {
-        const total = await executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=?", [userId]);
-        const approved = await executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=? AND property_status='Approved'", [userId]);
-        return { total: total[0].count, approved: approved[0].count };
+        const [total, approved, pending, rejected, inquiries] = await Promise.all([
+            executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=?", [userId]),
+            executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=? AND property_status='Approved'", [userId]),
+            executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=? AND property_status='Pending'", [userId]),
+            executeQuery("SELECT COUNT(*) as count FROM properties WHERE user_id=? AND property_status='Rejected'", [userId]),
+            executeQuery(
+                "SELECT COUNT(*) as count FROM property_inquiries pi JOIN properties p ON pi.property_id=p.id WHERE p.user_id=?",
+                [userId]
+            ),
+        ]);
+        return {
+            total: total[0].count,
+            approved: approved[0].count,
+            pending: pending[0].count,
+            rejected: rejected[0].count,
+            inquiries: inquiries[0].count,
+        };
     }
 
     async addWishlist(userId, propertyId) { return await executeQuery("INSERT IGNORE INTO user_wishlist (user_id, property_id) VALUES (?,?)", [userId, propertyId]); }
