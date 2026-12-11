@@ -20,6 +20,10 @@ const MIGRATIONS = [
         columns: [
             ["view_count", "INT NOT NULL DEFAULT 0"],
             ["poster_type", "VARCHAR(20) DEFAULT NULL"],
+            // Home section positions (Featured/Popular admin control)
+            ["featured_order", "INT NOT NULL DEFAULT 0"],
+            ["popular", "TINYINT NOT NULL DEFAULT 0"],
+            ["popular_order", "INT NOT NULL DEFAULT 0"],
         ],
     },
     {
