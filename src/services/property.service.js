@@ -292,10 +292,10 @@ Status: Pending review in admin.`,
             } catch (e) { /* ignore malformed amenities payload */ }
         }
 
-        // Owner content edits re-enter the review queue (matches edit-page copy).
+        // Point 4 (Option C): Approved is admin-only (locked above). Non-admin edits of
+        // Pending/Rejected re-enter the review queue and admins are notified to re-approve.
         // Admin edits keep the current review state.
         if (!isAdmin) {
-            const [[before]] = await db.query("SELECT property_status FROM properties WHERE id=?", [id]);
             await executeQuery("UPDATE properties SET property_status='Pending' WHERE id=?", [id]);
             await executeQuery(
                 `UPDATE property_verification
@@ -303,19 +303,16 @@ Status: Pending review in admin.`,
                  WHERE property_id=?`,
                 [id]
             );
-            // Point 4 — admins must re-approve an edited listing; notify them.
-            if (before && before.property_status === "Approved") {
-                try {
-                    const notificationService = require("./notification.service");
-                    await notificationService.notifyAdmins(
-                        "RE_APPROVAL",
-                        "Property Re-approval Required",
-                        `"${data.property_title}" was edited by its owner and needs re-approval.`,
-                        "property",
-                        id
-                    );
-                } catch (e) { /* silent */ }
-            }
+            try {
+                const notificationService = require("./notification.service");
+                await notificationService.notifyAdmins(
+                    "RE_APPROVAL",
+                    "Property Re-approval Required",
+                    `"${data.property_title}" was edited by its owner and needs re-approval.`,
+                    "property",
+                    id
+                );
+            } catch (e) { /* silent */ }
         }
 
         try {
