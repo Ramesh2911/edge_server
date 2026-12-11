@@ -20,7 +20,7 @@ class SettingController {
         try {
             const all = await settingService.getAll();
             return response.success(res, "Public settings loaded", {
-                newsletter_heading: all.newsletter_heading || "Get A Discount",
+                newsletter_heading: all.newsletter_heading || "Subscribe to our Newsletter",
                 popup_heading: all.popup_heading || "Subscribe to our Newsletter",
             });
         } catch (err) { return response.error(res, err.message, 500); }

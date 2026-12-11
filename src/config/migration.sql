@@ -267,7 +267,7 @@ CREATE TABLE IF NOT EXISTS property_floor_plans (
     CONSTRAINT fk_pfpl_property FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE
 );
 
--- Newsletter subscribers (footer + popup subscribe — point 17)
+-- Newsletter subscribers (footer + popup subscribe ï¿½ point 17)
 CREATE TABLE IF NOT EXISTS newsletter_subscribers (
     id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(255) NOT NULL,
@@ -304,5 +304,11 @@ CREATE TABLE IF NOT EXISTS banners (
 
 -- Default copy keys (point 17)
 INSERT IGNORE INTO site_settings (setting_key, setting_value) VALUES
-    ('newsletter_heading', 'Get A Discount'),
+    ('newsletter_heading', 'Subscribe to our Newsletter'),
     ('popup_heading', 'Subscribe to our Newsletter');
+
+-- Point 17 â€” rename legacy footer heading
+UPDATE site_settings
+SET setting_value = 'Subscribe to our Newsletter'
+WHERE setting_key = 'newsletter_heading'
+  AND setting_value = 'Get A Discount';
