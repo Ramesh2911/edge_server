@@ -186,7 +186,7 @@ class PropertyController {
         if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
             const { name, email, phone, message } = req.body || {};
-            // Point 15 — only name and phone are mandatory; email is optional (validated when present).
+            // Point 15 — name, phone and email are all mandatory.
             if (!name || !String(name).trim()) {
                 return response.error(res, "Name is required", 400);
             }
@@ -195,7 +195,10 @@ class PropertyController {
                 return response.error(res, "A valid Phone number is required", 400);
             }
             const trimmedEmail = email ? String(email).trim() : "";
-            if (trimmedEmail && !/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
+            if (!trimmedEmail) {
+                return response.error(res, "Email is required", 400);
+            }
+            if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
                 return response.error(res, "Email is invalid", 400);
             }
             await propertyService.addInterest(req.user.id, req.params.propertyId, message || null, {
