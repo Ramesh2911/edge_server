@@ -179,6 +179,49 @@ const updateProfile = async (req, res, next) => {
 
 };
 
+// Remove Profile Photo
+const removeProfilePhoto = async (req, res, next) => {
+
+    try {
+
+        const result = await authService.removeProfilePhoto(req.user.id);
+
+        if (!result.success) {
+
+            return response.error(
+
+                res,
+
+                result.message,
+
+                result.status
+
+            );
+
+        }
+
+        return response.success(
+
+            res,
+
+            result.message,
+
+            result.data,
+
+            result.status
+
+        );
+
+    }
+
+    catch (error) {
+
+        next(error);
+
+    }
+
+};
+
 // Change Password
 const changePassword = async (req, res, next) => {
 
@@ -247,6 +290,7 @@ module.exports = {
     login,
     getProfile,
     updateProfile,
+    removeProfilePhoto,
     changePassword,
     logout
 

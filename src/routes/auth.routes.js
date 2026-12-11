@@ -76,6 +76,16 @@ router.put(
 
 );
 
+router.delete(
+
+    "/profile-photo",
+
+    auth,
+
+    authController.removeProfilePhoto
+
+);
+
 router.put(
 
     "/change-password",

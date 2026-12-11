@@ -682,6 +682,130 @@ class AuthService {
     }
 
 
+    // Remove Profile Photo
+    async removeProfilePhoto(userId) {
+
+        try {
+
+            const [users] = await db.query(
+
+                `SELECT id, profile_image
+             FROM users
+             WHERE id = ?`,
+
+                [userId]
+
+            );
+
+            if (users.length === 0) {
+
+                return {
+
+                    success: false,
+
+                    status: 404,
+
+                    message: "User not found."
+
+                };
+
+            }
+
+            const oldImage = users[0].profile_image;
+
+            if (oldImage) {
+
+                fileDelete.deleteFile(
+
+                    `uploads/profile/${oldImage}`
+
+                );
+
+            }
+
+            await db.query(
+
+                `UPDATE users SET profile_image = NULL WHERE id = ?`,
+
+                [userId]
+
+            );
+
+            const [updatedUser] = await db.query(
+
+                `SELECT
+
+                u.id,
+
+                u.role_id,
+
+                r.role_name,
+
+                u.full_name,
+
+                u.email,
+
+                u.mobile,
+
+                u.company_name,
+
+                u.rera_number,
+
+                u.profile_image,
+
+                u.address,
+
+                u.city,
+
+                u.state,
+
+                u.country,
+
+                u.pincode
+
+            FROM users u
+
+            INNER JOIN roles r
+
+            ON r.id=u.role_id
+
+            WHERE u.id=?`,
+
+                [userId]
+
+            );
+
+            const user = updatedUser[0];
+
+            user.profile_image = uploadHelper.profileImage(
+
+                user.profile_image
+
+            );
+
+            return {
+
+                success: true,
+
+                status: 200,
+
+                message: "Profile photo removed successfully.",
+
+                data: user
+
+            };
+
+        }
+
+        catch (error) {
+
+            throw error;
+
+        }
+
+    }
+
+
     // Change Password
     async changePassword(userId, body) {
 
