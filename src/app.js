@@ -2,6 +2,7 @@ const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const morgan = require("morgan");
+const compression = require("compression");
 require("dotenv").config();
 
 const loggerMiddleware = require("./middleware/logger.middleware");
@@ -13,6 +14,10 @@ const app = express();
 // Security
 // ===============================
 app.use(helmet());
+
+// Gzip large JSON list payloads (/properties/all etc.) — nginx also gzips
+// static assets, but API responses are proxied through without buffering.
+app.use(compression());
 
 const allowedOrigins = [
     "http://localhost:5173",

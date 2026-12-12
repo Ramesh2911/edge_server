@@ -35,7 +35,7 @@ class LoanController {
 
     async getAll(req, res) {
         try {
-            const data = await loanService.getAll();
+            const data = await loanService.getAll(req.query || {});
             return response.success(res, "Loan applications loaded", data);
         } catch (err) {
             return response.error(res, err.message, 500);

@@ -383,24 +383,137 @@ Status: Pending review in admin.`,
             conn.release();
         }
     }
-    async getProperties() {
-        const query = `
+    async getProperties(query = {}) {
+        const hasPaging =
+            query.page !== undefined ||
+            query.limit !== undefined ||
+            query.search !== undefined ||
+            query.status !== undefined ||
+            query.city !== undefined ||
+            query.user_id !== undefined;
+
+        const search = String(query.search || "").trim();
+        const status = String(query.status || "").trim();
+        const city = String(query.city || "").trim();
+        const userId = parseInt(query.user_id, 10);
+
+        const where = [];
+        const params = [];
+
+        if (search) {
+            where.push(
+                "(p.property_title LIKE ? OR p.city LIKE ? OR p.state LIKE ? OR p.address LIKE ? OR p.property_type LIKE ? OR CAST(p.id AS CHAR) = ?)"
+            );
+            const like = `%${search}%`;
+            params.push(like, like, like, like, like, search);
+        }
+        if (status === "Approved") {
+            where.push("p.property_status IN ('Approved','Available')");
+        } else if (status === "Rejected") {
+            where.push("p.property_status = 'Rejected'");
+        } else if (status === "Pending") {
+            where.push(
+                "(p.property_status IS NULL OR p.property_status NOT IN ('Approved','Available','Rejected'))"
+            );
+        }
+        if (city) {
+            where.push("p.city = ?");
+            params.push(city);
+        }
+        if (Number.isInteger(userId)) {
+            where.push("p.user_id = ?");
+            params.push(userId);
+        }
+        const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+
+        const base = `
+        FROM properties p
+        LEFT JOIN property_verification pv ON p.id = pv.property_id
+        LEFT JOIN users u ON u.id = p.user_id
+        LEFT JOIN roles r ON r.id = u.role_id
+    `;
+        const select = `
         SELECT 
             p.*,
             u.full_name AS poster_name,
             u.mobile AS poster_phone,
+            r.role_name AS poster_role,
             pv.admin_a_status,
             pv.admin_b_status,
             pv.super_admin_status,
             pv.admin_a_comment,
             pv.admin_b_comment,
             pv.super_admin_comment
-        FROM properties p
-        LEFT JOIN property_verification pv ON p.id = pv.property_id
-        LEFT JOIN users u ON u.id = p.user_id
-        ORDER BY p.created_at DESC
     `;
-        return await executeQuery(query);
+
+        if (!hasPaging) {
+            return await executeQuery(
+                `${select} ${base} ${whereSql} ORDER BY p.created_at DESC`,
+                params
+            );
+        }
+
+        const page = Math.max(1, parseInt(query.page, 10) || 1);
+        const limit = Math.min(5000, Math.max(1, parseInt(query.limit, 10) || 10));
+        const offset = (page - 1) * limit;
+
+        const rows = await executeQuery(
+            `${select} ${base} ${whereSql} ORDER BY p.created_at DESC LIMIT ? OFFSET ?`,
+            [...params, limit, offset]
+        );
+
+        // Meta counts respect the base filters (search/city/owner) but not the
+        // status pill, so pills always show the full breakdown for the current slice.
+        const baseWhere = [];
+        const baseParams = [];
+        if (search) {
+            baseWhere.push(
+                "(p.property_title LIKE ? OR p.city LIKE ? OR p.state LIKE ? OR p.address LIKE ? OR p.property_type LIKE ? OR CAST(p.id AS CHAR) = ?)"
+            );
+            const like = `%${search}%`;
+            baseParams.push(like, like, like, like, like, search);
+        }
+        if (city) {
+            baseWhere.push("p.city = ?");
+            baseParams.push(city);
+        }
+        if (Number.isInteger(userId)) {
+            baseWhere.push("p.user_id = ?");
+            baseParams.push(userId);
+        }
+        const baseWhereSql = baseWhere.length ? `WHERE ${baseWhere.join(" AND ")}` : "";
+
+        const [countRows] = await db.query(
+            `SELECT 
+                COUNT(*) AS total,
+                COALESCE(SUM(p.property_status IN ('Approved','Available')), 0) AS approved,
+                COALESCE(SUM(p.property_status = 'Rejected'), 0) AS rejected,
+                COALESCE(SUM(CASE WHEN p.price REGEXP '^[0-9]+([.][0-9]+)?$' THEN CAST(p.price AS DECIMAL(18,2)) ELSE 0 END), 0) AS value
+             FROM properties p ${baseWhereSql}`,
+            baseParams
+        );
+        const counts = countRows[0] || {};
+        const total = Number(counts.total) || 0;
+        const approved = Number(counts.approved) || 0;
+        const rejected = Number(counts.rejected) || 0;
+
+        const cityRows = await executeQuery(
+            "SELECT DISTINCT city FROM properties WHERE city IS NOT NULL AND city <> '' ORDER BY city ASC"
+        );
+
+        return {
+            rows,
+            meta: {
+                total,
+                page,
+                limit,
+                approved,
+                pending: Math.max(0, total - approved - rejected),
+                rejected,
+                value: Number(counts.value) || 0,
+                cities: cityRows.map((c) => c.city),
+            },
+        };
     }
     async attachAmenities(property) {
         if (!property) return property;

@@ -42,7 +42,8 @@ class LeadService {
             `SELECT br.*, u.full_name as user_name, u.email as user_email, u.mobile as user_mobile
              FROM buyer_requirements br
              LEFT JOIN users u ON br.user_id = u.id
-             ORDER BY br.created_at DESC`
+             ORDER BY br.created_at DESC
+             LIMIT 1000`
         );
     }
 
@@ -82,7 +83,8 @@ class LeadService {
              LEFT JOIN properties p ON pi.property_id = p.id
              LEFT JOIN users u ON pi.user_id = u.id
              LEFT JOIN users ou ON p.user_id = ou.id
-             ORDER BY pi.created_at DESC`
+             ORDER BY pi.created_at DESC
+             LIMIT 1000`
         );
     }
 
@@ -99,7 +101,7 @@ class LeadService {
 
     async getNewsletterSubscribers() {
         return await executeQuery(
-            "SELECT * FROM newsletter_subscribers ORDER BY created_at DESC"
+            "SELECT * FROM newsletter_subscribers ORDER BY created_at DESC LIMIT 2000"
         );
     }
 
@@ -112,7 +114,9 @@ class LeadService {
     async getAllLeads(view = "account") {
         const requirements = await executeQuery(
             `SELECT 'requirement' AS lead_type, br.id, br.name, br.phone, br.email, br.title, br.city, br.status, br.created_at, NULL AS property_id
-             FROM buyer_requirements br`
+             FROM buyer_requirements br
+             ORDER BY br.created_at DESC
+             LIMIT 1000`
         );
         const interests = await executeQuery(
             `SELECT 'enquiry' AS lead_type, pi.id, COALESCE(pi.name, u.full_name) AS name,
@@ -120,17 +124,23 @@ class LeadService {
                     p.property_title AS title, p.city, pi.status, pi.created_at, pi.property_id
              FROM property_inquiries pi
              LEFT JOIN users u ON u.id = pi.user_id
-             LEFT JOIN properties p ON p.id = pi.property_id`
+             LEFT JOIN properties p ON p.id = pi.property_id
+             ORDER BY pi.created_at DESC
+             LIMIT 1000`
         );
         const newsletter = await executeQuery(
             `SELECT 'newsletter' AS lead_type, ns.id, NULL AS name, NULL AS phone, ns.email,
                     NULL AS title, NULL AS city, 'Subscribed' AS status, ns.created_at, NULL AS property_id
-             FROM newsletter_subscribers ns`
+             FROM newsletter_subscribers ns
+             ORDER BY ns.created_at DESC
+             LIMIT 1000`
         );
         const loans = await executeQuery(
             `SELECT 'loan' AS lead_type, la.id, la.name, la.phone, la.email,
                     CONCAT('Loan of ', la.amount) AS title, NULL AS city, 'New' AS status, la.created_at, NULL AS property_id
-             FROM loan_applications la`
+             FROM loan_applications la
+             ORDER BY la.created_at DESC
+             LIMIT 1000`
         );
 
         const all = [...requirements, ...interests, ...newsletter, ...loans]
