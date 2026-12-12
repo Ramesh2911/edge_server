@@ -11,7 +11,7 @@ const ROLE_IDS = {
 // GET /owners
 const getOwners = async (req, res) => {
     try {
-        const data = await userService.getUsersByRoleId(ROLE_IDS.OWNER);
+        const data = await userService.getUsersByRoleId(ROLE_IDS.OWNER, req.query);
         return res.status(200).json({
             success: true,
             message: "Owners fetched successfully",
@@ -28,7 +28,7 @@ const getOwners = async (req, res) => {
 // GET /buyers
 const getBuyers = async (req, res) => {
     try {
-        const data = await userService.getUsersByRoleId(ROLE_IDS.BUYER);
+        const data = await userService.getUsersByRoleId(ROLE_IDS.BUYER, req.query);
         return res.status(200).json({
             success: true,
             message: "Buyers fetched successfully",
@@ -45,7 +45,7 @@ const getBuyers = async (req, res) => {
 // GET /developers
 const getDevelopers = async (req, res) => {
     try {
-        const data = await userService.getUsersByRoleId(ROLE_IDS.DEVELOPER);
+        const data = await userService.getUsersByRoleId(ROLE_IDS.DEVELOPER, req.query);
         return res.status(200).json({
             success: true,
             message: "Developers fetched successfully",
@@ -62,7 +62,7 @@ const getDevelopers = async (req, res) => {
 // GET /brokers
 const getBrokers = async (req, res) => {
     try {
-        const data = await userService.getUsersByRoleId(ROLE_IDS.BROKER);
+        const data = await userService.getUsersByRoleId(ROLE_IDS.BROKER, req.query);
         return res.status(200).json({
             success: true,
             message: "Brokers fetched successfully",

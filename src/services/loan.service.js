@@ -14,8 +14,12 @@ class LoanService {
         return result.insertId;
     }
 
-    async getAll() {
-        return await executeQuery("SELECT * FROM loan_applications ORDER BY created_at DESC");
+    async getAll(query = {}) {
+        const limit = Math.min(2000, Math.max(1, parseInt(query.limit, 10) || 500));
+        return await executeQuery(
+            "SELECT * FROM loan_applications ORDER BY created_at DESC LIMIT ?",
+            [limit]
+        );
     }
 }
 
