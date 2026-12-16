@@ -77,6 +77,7 @@ class LeadService {
     async getAllInterests() {
         return await executeQuery(
             `SELECT pi.*, p.property_title, p.price, p.city, p.address,
+                    (SELECT x.image FROM property_images x WHERE x.property_id = pi.property_id ORDER BY x.id ASC LIMIT 1) AS cover_image,
                     u.full_name as buyer_name, u.email as buyer_email, u.mobile as buyer_phone,
                     ou.full_name as owner_name, ou.email as owner_email, ou.mobile as owner_phone
              FROM property_inquiries pi
