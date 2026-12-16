@@ -534,7 +534,7 @@ Status: Pending review in admin.`,
 
     async getPropertyById(id) {
         const res = await executeQuery(
-            `SELECT p.*, u.full_name AS poster_name, u.mobile AS poster_phone
+            `SELECT p.*, u.full_name AS poster_name, u.mobile AS poster_phone, u.email AS poster_email
              FROM properties p
              LEFT JOIN users u ON u.id = p.user_id
              WHERE p.id=?`,
