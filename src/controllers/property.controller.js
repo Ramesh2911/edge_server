@@ -111,6 +111,13 @@ class PropertyController {
         } catch (err) { return response.error(res, err.message, 500); }
     }
 
+    async getPropertyInquiries(req, res) {
+        try {
+            const data = await propertyService.getInquiriesForProperty(req.params.propertyId);
+            return response.success(res, "Property inquiries fetched", data);
+        } catch (err) { return response.error(res, err.message, 500); }
+    }
+
     async getMyProperties(req, res) {
         if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
