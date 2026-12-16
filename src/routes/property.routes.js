@@ -46,6 +46,7 @@ router.patch("/inquiries/:id/status", verifyToken, propertyController.updateInqu
 
 // Administrative Controls (Admin A, Admin B, Super Admin only)
 router.get("/admin/top-views", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B), propertyController.getTopViews);
+router.get("/admin/inquiries/:propertyId", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B), propertyController.getPropertyInquiries);
 router.patch("/admin/approve/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B), propertyController.approveProperty);
 router.patch("/admin/reject/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B), propertyController.rejectProperty);
 router.patch("/admin/status/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), propertyController.changeStatus);

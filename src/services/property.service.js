@@ -839,6 +839,22 @@ Status: Pending review in admin.`,
         return { id: Number(inquiryId), status };
     }
 
+    // Admin: enquiries received on one property (name, phone, when)
+    async getInquiriesForProperty(propertyId) {
+        return await executeQuery(
+            `SELECT pi.id,
+                    COALESCE(pi.name, u.full_name) AS name,
+                    COALESCE(pi.phone, u.mobile) AS phone,
+                    COALESCE(pi.email, u.email) AS email,
+                    pi.message, pi.status, pi.created_at
+             FROM property_inquiries pi
+             LEFT JOIN users u ON u.id = pi.user_id
+             WHERE pi.property_id = ?
+             ORDER BY pi.created_at DESC`,
+            [propertyId]
+        );
+    }
+
     async updateVerificationStatus(propertyId, status, comment, user) {
         let verificationRows = await executeQuery(
             "SELECT * FROM property_verification WHERE property_id = ?",
