@@ -86,27 +86,62 @@ const storage = multer.diskStorage({
 
 });
 
+const IMAGE_MIME_TYPES = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+    "image/bmp",
+]);
+
+const IMAGE_EXTENSIONS = new Set([
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".gif",
+    ".avif",
+    ".bmp",
+    ".jfif",
+]);
+
+const DOCUMENT_MIME_TYPES = new Set([
+    "application/pdf",
+    "application/msword",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+]);
+
+const DOCUMENT_EXTENSIONS = new Set([".pdf", ".doc", ".docx"]);
+
+const HEIC_MIME_TYPES = new Set(["image/heic", "image/heif"]);
+const HEIC_EXTENSIONS = new Set([".heic", ".heif"]);
+
 const fileFilter = (req, file, cb) => {
+    const mime = String(file.mimetype || "").toLowerCase();
+    const extension = path.extname(file.originalname || "").toLowerCase();
 
-    const imageTypes = /jpg|jpeg|png|webp/;
-
-    const documentTypes = /pdf|doc|docx/;
-
-    const extension = path.extname(file.originalname).toLowerCase();
-
-    if (
-        imageTypes.test(extension) ||
-        documentTypes.test(extension)
-    ) {
-
-        cb(null, true);
-
-    } else {
-
-        cb(new Error("Unsupported File Type"));
-
+    if (HEIC_MIME_TYPES.has(mime) || HEIC_EXTENSIONS.has(extension)) {
+        return cb(
+            new Error(
+                "HEIC/HEIF images are not supported. Please save the photo as JPG or PNG and try again."
+            )
+        );
     }
 
+    if (IMAGE_MIME_TYPES.has(mime) || IMAGE_EXTENSIONS.has(extension)) {
+        return cb(null, true);
+    }
+
+    if (DOCUMENT_MIME_TYPES.has(mime) || DOCUMENT_EXTENSIONS.has(extension)) {
+        return cb(null, true);
+    }
+
+    cb(
+        new Error(
+            "Unsupported file type. Allowed: JPG, PNG, WEBP, GIF, AVIF, BMP image; PDF, DOC, DOCX document."
+        )
+    );
 };
 
 const upload = multer({
