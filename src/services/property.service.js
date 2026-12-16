@@ -1004,7 +1004,7 @@ Status: Pending review in admin.`,
     }
     async setFeatured(id, featured) { return await executeQuery("UPDATE properties SET featured=? WHERE id=?", [featured, id]); }
     async getPropertyList() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY created_at DESC")); }
-    async getPopularProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE popular=1 AND property_status='Approved' ORDER BY popular_order ASC, id ASC")); }
+    async getPopularProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status='Approved' ORDER BY view_count DESC, id ASC")); }
     // Note 19 — admin rank-wise top properties by views (point 19)
     async getTopPropertiesByViews() {
         return await this.attachImages(
