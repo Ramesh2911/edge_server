@@ -4,6 +4,9 @@ const router = express.Router();
 // Auth Routes
 router.use("/auth", require("./auth.routes"));
 
+// Chat knowledge base (public — website + app chatbots)
+router.use("/chat", require("./chat.routes"));
+
 // Property Routes
 router.use("/properties", require("./property.routes"));
 

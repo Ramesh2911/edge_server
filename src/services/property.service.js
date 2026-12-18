@@ -592,8 +592,14 @@ Status: Pending review in admin.`,
         const stopwords = this._searchStopwords();
         return String(keyword || "")
             .toLowerCase()
+            // Non-ASCII (Bengali etc.) → space so "Kolkata-তে" becomes "kolkata"
+            .replace(/[^\x20-\x7E]+/g, " ")
+            // "2bhk" → "2 bhk", "ready-to-move" → "ready to move"
+            .replace(/([a-z])(\d)/g, "$1 $2")
+            .replace(/(\d)([a-z])/g, "$1 $2")
+            .replace(/[-_/]+/g, " ")
             .split(/\s+/)
-            .map((t) => t.replace(/[^a-z0-9+#.-]/g, ""))
+            .map((t) => t.replace(/[^a-z0-9+#.]/g, "").replace(/^\.+|\.+$/g, ""))
             .filter((t) => t && !stopwords.has(t));
     }
 
@@ -649,7 +655,29 @@ Status: Pending review in admin.`,
         if (f.city) { sql += " AND city=?"; params.push(f.city); }
         if (f.minPrice) { sql += " AND price>=?"; params.push(f.minPrice); }
         if (f.maxPrice) { sql += " AND price<=?"; params.push(f.maxPrice); }
-        return await this.attachImages(await executeQuery(sql, params));
+        if (f.bedroom) { sql += " AND bedroom=?"; params.push(Number(f.bedroom)); }
+        if (f.construction_status) { sql += " AND construction_status=?"; params.push(f.construction_status); }
+        if (f.property_for) { sql += " AND property_for=?"; params.push(f.property_for); }
+        let rows = await this.attachImages(await executeQuery(sql, params));
+
+        // Keyword: token-AND match on the same chat haystack (strict, then relaxed)
+        const tokens = this._searchTokens(f.keyword);
+        if (tokens.length) {
+            let cats = {};
+            try {
+                const catRows = await executeQuery("SELECT id, category_name FROM property_categories");
+                for (const c of catRows) cats[Number(c.id)] = String(c.category_name || "");
+            } catch { cats = {}; }
+            const scored = rows.map((p) => {
+                const text = this._searchHaystack(p, cats);
+                if (tokens.every((t) => text.includes(t))) return { p, score: tokens.length };
+                const hits = tokens.filter((t) => text.includes(t)).length;
+                const minHits = Math.max(1, Math.ceil(tokens.length / 2));
+                return hits >= minHits ? { p, score: hits } : null;
+            }).filter(Boolean);
+            rows = scored.sort((a, b) => b.score - a.score || (b.p.view_count || 0) - (a.p.view_count || 0)).map((x) => x.p);
+        }
+        return rows;
     }
 
     async getFeaturedProperties() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE featured=1 AND property_status='Approved' ORDER BY featured_order ASC, id ASC")); }
