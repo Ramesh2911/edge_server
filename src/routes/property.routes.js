@@ -3,6 +3,7 @@ const router = express.Router();
 const propertyController = require("../controllers/property.controller");
 const { propertyUpload } = require("../middleware/upload.middleware");
 const verifyToken = require("../middleware/auth.middleware");
+const { optionalAuth } = verifyToken;
 const roleMiddleware = require("../middleware/role.middleware");
 const { ROLE } = require("../config/constants");
 
@@ -27,7 +28,7 @@ router.put("/amenities/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), prop
 router.delete("/amenities/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), propertyController.deleteAmenity);
 
 // Protected Core Actions & User Dashboards
-router.post("/create", verifyToken, propertyUpload, propertyController.createProperty);
+router.post("/create", optionalAuth, propertyUpload, propertyController.createProperty);
 router.put("/update/:id", verifyToken, propertyUpload, propertyController.updateProperty);
 router.delete("/delete/:id", verifyToken, propertyController.deleteProperty);
 router.get("/my-properties", verifyToken, propertyController.getMyProperties);

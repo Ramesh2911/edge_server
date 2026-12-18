@@ -140,11 +140,13 @@ class PropertyService {
             } catch (e) { /* ignore malformed amenities payload */ }
         }
 
-        // Log activity
-        try {
-            const activityService = require("./activity.service");
-            await activityService.logActivity(userId, "PROPERTY_CREATED", "property", res.insertId, `New property "${data.property_title}" created`, null);
-        } catch (e) { /* silent */ }
+        // Log activity (guest posts have no user to attribute)
+        if (userId) {
+            try {
+                const activityService = require("./activity.service");
+                await activityService.logActivity(userId, "PROPERTY_CREATED", "property", res.insertId, `New property "${data.property_title}" created`, null);
+            } catch (e) { /* silent */ }
+        }
 
         // Admin inbox — new property posted (fire-and-forget)
         try {
