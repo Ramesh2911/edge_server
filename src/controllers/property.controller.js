@@ -239,7 +239,12 @@ class PropertyController {
     async updateInquiryStatus(req, res) {
         if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
-            const data = await propertyService.updateInquiryStatus(req.params.id, req.user.id, req.body.status);
+            const data = await propertyService.updateInquiryStatus(
+                req.params.id,
+                req.user.id,
+                req.body.status,
+                req.user.role_id
+            );
             return response.success(res, "Inquiry status updated", data);
         } catch (err) {
             const code = /not found/i.test(err.message) ? 404 : /invalid/i.test(err.message) ? 400 : /only the property owner/i.test(err.message) ? 403 : 500;

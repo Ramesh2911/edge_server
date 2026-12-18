@@ -826,7 +826,7 @@ Status: Pending review in admin.`,
         return { id: Number(inquiryId) };
     }
 
-    async updateInquiryStatus(inquiryId, userId, status) {
+    async updateInquiryStatus(inquiryId, userId, status, roleId) {
         const allowed = ["New", "Contacted", "Converted", "Lost"];
         if (!allowed.includes(status)) throw new Error("Invalid status value");
         const rows = await executeQuery(
@@ -834,7 +834,8 @@ Status: Pending review in admin.`,
             [inquiryId]
         );
         if (!rows.length) throw new Error("Inquiry not found");
-        if (Number(rows[0].owner_id) !== Number(userId)) throw new Error("Only the property owner can update inquiry status");
+        const isAdmin = [1, 2, 3].includes(Number(roleId));
+        if (!isAdmin && Number(rows[0].owner_id) !== Number(userId)) throw new Error("Only the property owner can update inquiry status");
         await executeQuery("UPDATE property_inquiries SET status = ? WHERE id = ?", [status, inquiryId]);
         return { id: Number(inquiryId), status };
     }
