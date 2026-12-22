@@ -730,13 +730,11 @@ Status: Pending review in admin.`,
             if (property && property.user_id) {
                 const buyer = await executeQuery("SELECT full_name, mobile, email FROM users WHERE id=?", [userId]);
                 const buyerName = contact.name || (buyer[0] && buyer[0].full_name) || "A buyer";
-                const buyerPhone = contact.phone || (buyer[0] && buyer[0].mobile) || "";
-                const contactLine = buyerPhone ? `Contact: ${buyerPhone}` : "Contact: not provided";
                 await notificationService.create(
                     property.user_id,
                     "INTEREST",
                     "New Interest in Your Property",
-                    `${buyerName} is interested in "${property.property_title}". ${contactLine}`,
+                    `${buyerName} is interested in "${property.property_title}".`,
                     "property",
                     propertyId
                 );
