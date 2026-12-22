@@ -939,7 +939,10 @@ Status: Pending review in admin.`,
 
         let globalPropertyStatus = 'Pending';
 
-        if (adminAStatus === 'Approved' && adminBStatus === 'Approved') {
+        if (roleId === 1) {
+            // Super Admin — explicit decision is final (overrides consensus too).
+            globalPropertyStatus = status;
+        } else if (adminAStatus === 'Approved' && adminBStatus === 'Approved') {
             globalPropertyStatus = 'Approved';
         } else if (adminAStatus === 'Rejected' && adminBStatus === 'Rejected') {
             globalPropertyStatus = 'Rejected';
@@ -954,8 +957,6 @@ Status: Pending review in admin.`,
             } else {
                 globalPropertyStatus = 'Pending';
             }
-        } else if (roleId === 1) {
-            globalPropertyStatus = status;
         } else {
             globalPropertyStatus = 'Pending';
         }
