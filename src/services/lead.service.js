@@ -122,6 +122,7 @@ class LeadService {
         const interests = await executeQuery(
             `SELECT 'enquiry' AS lead_type, pi.id, COALESCE(pi.name, u.full_name) AS name,
                     COALESCE(pi.phone, u.mobile) AS phone, COALESCE(pi.email, u.email) AS email,
+                    u.profile_image AS buyer_profile_image,
                     p.property_title AS title, p.city, pi.status, pi.created_at, pi.property_id
              FROM property_inquiries pi
              LEFT JOIN users u ON u.id = pi.user_id
