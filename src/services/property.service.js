@@ -1055,9 +1055,10 @@ Status: Pending review in admin.`,
     async getPopularProperties() {
         // Admin's Popular selection (popular flag + popular_order) wins;
         // fall back to top-by-views when nothing is flagged.
-        const [[{ cnt }]] = await executeQuery(
+        const [countRow] = await executeQuery(
             "SELECT COUNT(*) AS cnt FROM properties WHERE popular = 1 AND property_status = 'Approved'"
         );
+        const cnt = Number(countRow?.cnt ?? 0);
         if (Number(cnt) > 0) {
             return await this.attachImages(
                 await executeQuery(
