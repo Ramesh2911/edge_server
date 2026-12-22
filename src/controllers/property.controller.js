@@ -187,9 +187,8 @@ class PropertyController {
         } catch (err) { return response.error(res, err.message, 500); }
     }
 
-    // Customer Inquiries
+    // Customer Inquiries — guests allowed (optionalAuth; user_id NULL when logged out)
     async interestedProperty(req, res) {
-        if (!req.user) return response.error(res, "Unauthorized", 401);
         try {
             const { name, email, phone, message } = req.body || {};
             // Point 15 — name, phone and email are all mandatory.
@@ -207,7 +206,7 @@ class PropertyController {
             if (!/^\S+@\S+\.\S+$/.test(trimmedEmail)) {
                 return response.error(res, "Email is invalid", 400);
             }
-            await propertyService.addInterest(req.user.id, req.params.propertyId, message || null, {
+            await propertyService.addInterest(req.user?.id ?? null, req.params.propertyId, message || null, {
                 name: String(name).trim(),
                 email: trimmedEmail || null,
                 phone: digits,

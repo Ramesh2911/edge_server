@@ -40,7 +40,7 @@ router.delete("/wishlist/remove/:propertyId", verifyToken, propertyController.re
 router.get("/wishlist", verifyToken, propertyController.getWishlist);
 
 // Lead / Inquiries Tracking
-router.post("/interested/:propertyId", verifyToken, propertyController.interestedProperty);
+router.post("/interested/:propertyId", optionalAuth, propertyController.interestedProperty);
 router.get("/leads/interested", verifyToken, propertyController.getInterestedProperty);
 router.delete("/inquiries/:id", verifyToken, propertyController.removeInquiry);
 router.patch("/inquiries/:id/status", verifyToken, propertyController.updateInquiryStatus);
