@@ -52,5 +52,6 @@ router.patch("/admin/approve/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN,
 router.patch("/admin/reject/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN, ROLE.ADMIN_A, ROLE.ADMIN_B), propertyController.rejectProperty);
 router.patch("/admin/status/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), propertyController.changeStatus);
 router.patch("/admin/featured/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), propertyController.makeFeatured);
+router.patch("/admin/verify/:id", verifyToken, roleMiddleware(ROLE.SUPER_ADMIN), propertyController.verifyProperty);
 
 module.exports = router;
