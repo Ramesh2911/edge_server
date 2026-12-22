@@ -1057,6 +1057,27 @@ Status: Pending review in admin.`,
         await this.sendStatusChangeNotifications(id, status, previousStatus);
     }
     async setFeatured(id, featured) { return await executeQuery("UPDATE properties SET featured=? WHERE id=?", [featured, id]); }
+
+    // Super Admin's personal legal verification — independent of approval consensus.
+    async setPropertyVerified(id, verified, user) {
+        const flag = verified ? 1 : 0;
+        await executeQuery(
+            "UPDATE properties SET is_verified=?, verified_by=?, verified_at=? WHERE id=?",
+            [flag, flag ? user.id : null, flag ? new Date() : null, id]
+        );
+        try {
+            const activityService = require("./activity.service");
+            await activityService.logActivity(
+                user.id,
+                flag ? "PROPERTY_VERIFY" : "PROPERTY_UNVERIFY",
+                "property",
+                Number(id),
+                `${flag ? "Verified" : "Unverified"} property ${propertyCode(id)} (legal check) by ${user.email || "Super Admin"}`,
+                null
+            );
+        } catch (e) { /* silent */ }
+        return { id: Number(id), is_verified: flag };
+    }
     async getPropertyList() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY created_at DESC")); }
     async getPopularProperties() {
         // Admin's Popular selection (popular flag + popular_order) wins;

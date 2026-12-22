@@ -294,6 +294,18 @@ class PropertyController {
         } catch (err) { return response.error(res, err.message, 500); }
     }
 
+    async verifyProperty(req, res) {
+        try {
+            const verified = req.body.verified === undefined ? 1 : Number(req.body.verified) ? 1 : 0;
+            const result = await propertyService.setPropertyVerified(req.params.id, verified, req.user);
+            return response.success(
+                res,
+                verified ? "Property marked as verified" : "Verification removed",
+                result
+            );
+        } catch (err) { return response.error(res, err.message, 500); }
+    }
+
     async propertyList(req, res) {
         try {
             const data = await propertyService.getPropertyList();
