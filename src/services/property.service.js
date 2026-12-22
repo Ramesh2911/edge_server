@@ -1081,17 +1081,26 @@ Status: Pending review in admin.`,
     async getPropertyList() { return await this.attachImages(await executeQuery("SELECT * FROM properties WHERE property_status = 'Approved' ORDER BY created_at DESC")); }
     async getPopularProperties() {
         // Admin's Popular selection (popular flag + popular_order) wins;
-        // fall back to top-by-views when nothing is flagged.
+        // fill remaining slots with top-by-views so the strip stays lively (like Featured).
+        const POPULAR_TARGET = 12;
         const [countRow] = await executeQuery(
             "SELECT COUNT(*) AS cnt FROM properties WHERE popular = 1 AND property_status = 'Approved'"
         );
         const cnt = Number(countRow?.cnt ?? 0);
         if (Number(cnt) > 0) {
-            return await this.attachImages(
-                await executeQuery(
-                    "SELECT * FROM properties WHERE popular = 1 AND property_status = 'Approved' ORDER BY popular_order ASC, view_count DESC, id ASC"
-                )
+            const flagged = await executeQuery(
+                "SELECT * FROM properties WHERE popular = 1 AND property_status = 'Approved' ORDER BY popular_order ASC, view_count DESC, id ASC"
             );
+            if (flagged.length >= POPULAR_TARGET) return await this.attachImages(flagged);
+            const ids = flagged.map((p) => p.id);
+            const fill = await executeQuery(
+                `SELECT * FROM properties
+                 WHERE property_status = 'Approved' AND id NOT IN (?)
+                 ORDER BY view_count DESC, id ASC
+                 LIMIT ${POPULAR_TARGET - flagged.length}`,
+                [ids]
+            );
+            return await this.attachImages([...flagged, ...fill]);
         }
         return await this.attachImages(
             await executeQuery(
