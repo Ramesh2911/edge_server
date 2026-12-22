@@ -1,4 +1,5 @@
 const db = require("../config/db");
+const { propertyCode } = require("../helpers/common");
 
 const executeQuery = async (sql, params = []) => {
     const [results] = await db.query(sql, params);
@@ -161,7 +162,7 @@ class PropertyService {
 <strong>Price:</strong> ${price || "—"}<br/>
 <strong>Location:</strong> ${loc || data.address || "—"}<br/>
 <strong>Poster:</strong> ${posterType}<br/>
-<strong>Property ID:</strong> #${res.insertId}<br/><br/>
+ <strong>Property ID:</strong> ${propertyCode(res.insertId)}<br/><br/>
 Status: Pending review in admin.`,
             });
         } catch (e) { /* silent */ }
@@ -403,11 +404,17 @@ Status: Pending review in admin.`,
         const params = [];
 
         if (search) {
+            // Accept EMR-00001 / PROP-123 / plain numbers as property-id search
+            const idSearch = search.replace(/^(?:emr|prop)-?#?/i, "");
+            const idNum = /^\d+$/.test(idSearch) ? parseInt(idSearch, 10) : null;
             where.push(
-                "(p.property_title LIKE ? OR p.city LIKE ? OR p.state LIKE ? OR p.address LIKE ? OR p.property_type LIKE ? OR CAST(p.id AS CHAR) = ?)"
+                idNum !== null
+                    ? "(p.property_title LIKE ? OR p.city LIKE ? OR p.state LIKE ? OR p.address LIKE ? OR p.property_type LIKE ? OR p.id = ?)"
+                    : "(p.property_title LIKE ? OR p.city LIKE ? OR p.state LIKE ? OR p.address LIKE ? OR p.property_type LIKE ?)"
             );
             const like = `%${search}%`;
-            params.push(like, like, like, like, like, search);
+            params.push(like, like, like, like, like);
+            if (idNum !== null) params.push(idNum);
         }
         if (status === "Approved") {
             where.push("p.property_status IN ('Approved','Available')");
@@ -621,8 +628,8 @@ Status: Pending review in admin.`,
             categoryNameById = {};
         }
 
-        // Property ID search ("123", "prop-123", "#PROP-123")
-        const idMatch = kw.match(/(?:prop-?)?#?(\d+)$/);
+        // Property ID search ("123", "prop-123", "#PROP-123", "EMR-00001", "emr-1")
+        const idMatch = kw.match(/(?:emr|prop)-?#?(\d+)$/);
         if (idMatch) {
             const byId = rows.filter((p) => Number(p.id) === Number(idMatch[1]));
             if (byId.length) return byId;
@@ -757,7 +764,7 @@ Status: Pending review in admin.`,
         try {
             const { notifyAdmin } = require("../utils/mailer");
             const propRow = await this.getPropertyById(propertyId);
-            const propTitle = propRow && propRow.property_title ? propRow.property_title : `#${propertyId}`;
+            const propTitle = propRow && propRow.property_title ? propRow.property_title : propertyCode(propertyId);
             const enqName = contact.name || "A buyer";
             const enqPhone = contact.phone || "not provided";
             const enqEmail = contact.email || "not provided";
@@ -765,7 +772,7 @@ Status: Pending review in admin.`,
             await notifyAdmin({
                 title: "New Property Enquiry",
                 body: `Someone is interested in a listing.<br/><br/>
-<strong>Property:</strong> ${propTitle} (#${propertyId})<br/>
+<strong>Property:</strong> ${propTitle} (${propertyCode(propertyId)})<br/>
 <strong>Name:</strong> ${enqName}<br/>
 <strong>Phone:</strong> ${enqPhone}<br/>
 <strong>Email:</strong> ${enqEmail}<br/>
@@ -779,7 +786,7 @@ Status: Pending review in admin.`,
             await notificationService.notifyAdmins(
                 "ENQUIRY",
                 "New Property Enquiry",
-                `New enquiry received for "${prop ? prop.property_title : "property #" + propertyId}".`,
+                `New enquiry received for "${prop ? prop.property_title : propertyCode(propertyId)}".`,
                 "property",
                 propertyId
             );
@@ -1021,8 +1028,8 @@ Status: Pending review in admin.`,
             const approved = newStatus === "Approved";
             const title = approved ? "Your Property Has Been Approved" : "Your Property Was Not Approved";
             const body = approved
-                ? `Congratulations${prop && prop.full_name ? " " + prop.full_name : ""}! Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) has been reviewed and is now live on Edge Realty.`
-                : `Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (#PROP-${propertyId}) was reviewed and could not be published. Please edit the details and resubmit, or contact support for help.`;
+                ? `Congratulations${prop && prop.full_name ? " " + prop.full_name : ""}! Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (${propertyCode(propertyId)}) has been reviewed and is now live on Edge Realty.`
+                : `Your listing <strong>"${prop ? prop.property_title : ""}"</strong> (${propertyCode(propertyId)}) was reviewed and could not be published. Please edit the details and resubmit, or contact support for help.`;
             if (prop && prop.email) {
                 await sendMail({ to: prop.email, subject: title, html: wrapTemplate(title, body) });
             }
@@ -1115,7 +1122,7 @@ Status: Pending review in admin.`,
         const keyword = String(q.keyword || q.search || "").trim().toLowerCase();
         if (keyword) {
             const tokens = this._searchTokens(keyword);
-            const idMatch = keyword.match(/(?:prop-?)?#?(\d+)$/);
+            const idMatch = keyword.match(/(?:emr|prop)-?#?(\d+)$/);
             if (idMatch) {
                 const searchId = Number(idMatch[1]);
                 const byId = rows.filter((p) => Number(p.id) === searchId);

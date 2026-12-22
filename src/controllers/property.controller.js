@@ -1,5 +1,6 @@
 const propertyService = require("../services/property.service");
 const response = require("../helpers/response");
+const { propertyCode } = require("../helpers/common");
 
 class PropertyController {
     // Basic Lookups
@@ -68,7 +69,7 @@ class PropertyController {
     async createProperty(req, res) {
         try {
             const propertyId = await propertyService.createProperty(req.body, req.user?.id ?? null, req.files, req.user?.role_id ?? null);
-            return response.success(res, "Property created successfully", { propertyId }, 201);
+            return response.success(res, "Property created successfully", { propertyId, propertyCode: propertyCode(propertyId) }, 201);
         } catch (err) { return response.error(res, err.message, 500); }
     }
 
