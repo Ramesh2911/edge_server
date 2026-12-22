@@ -85,6 +85,14 @@ const removeNull = (obj) => {
 };
 
 /**
+ * Property display code — EMR-00001 (derived from auto-increment id)
+ */
+const propertyCode = (id) => {
+    if (id === null || id === undefined || id === "") return null;
+    return `EMR-${String(id).padStart(5, "0")}`;
+};
+
+/**
  * Sleep Function
  */
 const sleep = (ms) => {
@@ -108,6 +116,8 @@ module.exports = {
     slugify,
 
     removeNull,
+
+    propertyCode,
 
     sleep
 
