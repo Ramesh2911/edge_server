@@ -1,5 +1,23 @@
 const upload = require("../config/multer");
 const response = require("../helpers/response");
+const { compressUploadedFiles } = require("../helpers/compress");
+
+// Shared multer callback: on error -> 400, otherwise compress saved images, then next.
+const done = (req, res, next) => (err) => {
+
+    if (err) {
+
+        return response.error(
+            res,
+            err.message,
+            400
+        );
+
+    }
+
+    compressUploadedFiles(req, res, next);
+
+};
 
 /**
  * Property Upload
@@ -20,21 +38,7 @@ const propertyUpload = (req, res, next) => {
             name: "floor_plan",
             maxCount: 10
         }
-    ])(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    ])(req, res, done(req, res, next));
 
 };
 
@@ -44,21 +48,7 @@ const propertyUpload = (req, res, next) => {
 
 const profileUpload = (req, res, next) => {
 
-    upload.single("profile_image")(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    upload.single("profile_image")(req, res, done(req, res, next));
 
 };
 
@@ -68,21 +58,7 @@ const profileUpload = (req, res, next) => {
 
 const bannerUpload = (req, res, next) => {
 
-    upload.single("banner_image")(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    upload.single("banner_image")(req, res, done(req, res, next));
 
 };
 
@@ -92,21 +68,7 @@ const bannerUpload = (req, res, next) => {
 
 const blogUpload = (req, res, next) => {
 
-    upload.single("blog_image")(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    upload.single("blog_image")(req, res, done(req, res, next));
 
 };
 
@@ -116,21 +78,7 @@ const blogUpload = (req, res, next) => {
 
 const partnerUpload = (req, res, next) => {
 
-    upload.single("partner_logo")(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    upload.single("partner_logo")(req, res, done(req, res, next));
 
 };
 
@@ -140,21 +88,7 @@ const partnerUpload = (req, res, next) => {
 
 const galleryUpload = (req, res, next) => {
 
-    upload.array("gallery_image", 20)(req, res, (err) => {
-
-        if (err) {
-
-            return response.error(
-                res,
-                err.message,
-                400
-            );
-
-        }
-
-        next();
-
-    });
+    upload.array("gallery_image", 20)(req, res, done(req, res, next));
 
 };
 
