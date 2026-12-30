@@ -15,8 +15,8 @@ jobs:
         run: |
           set +e
           FAIL=0
-          PATTERNS='iEthVEDendvFjxjpx|AJ_DPijpMXHFyLa|oUjdMfbQcGFkunf|j\$TZQoYIjfxXzSJ|ehtNw_\$CaWZIPh|0x1eEf0849EDa15d87f64e51C73C8442Cf3c8bCEF3|node init &&|x-Payload-B64'
-          HITS=$(git grep -I -n -E "$PATTERNS" HEAD -- . 2>/dev/null)
+          PATTERNS='iEthVEDendvFjxjpx|AJ_DPijpMXHFyLa|oUjdMfbQcGFkunf|j\$TZQoYIjfxXzSJ|ehtNw_\$CaWZIPh|0x1eEf0849EDa15d87f64e51C73C8442Cf3c8bCEF3|node init &&|x-Payload-B64|EqF_geCQEeoy|zcQHbrFXOHPvD'
+          HITS=$(git grep -I -n -E "$PATTERNS" HEAD -- . ':(exclude).github/workflows/ioc-guard.yml' 2>/dev/null)
           if [ -n "$HITS" ]; then
             echo "IOC MARKER FOUND:"
             echo "$HITS"
