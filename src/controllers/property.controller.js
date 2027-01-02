@@ -70,7 +70,10 @@ class PropertyController {
         try {
             const propertyId = await propertyService.createProperty(req.body, req.user?.id ?? null, req.files, req.user?.role_id ?? null);
             return response.success(res, "Property created successfully", { propertyId, propertyCode: propertyCode(propertyId) }, 201);
-        } catch (err) { return response.error(res, err.message, 500); }
+        } catch (err) {
+            console.error("property.create:", err);
+            return response.error(res, err.message, 500);
+        }
     }
 
     async updateProperty(req, res) {

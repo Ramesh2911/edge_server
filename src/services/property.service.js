@@ -6,6 +6,22 @@ const executeQuery = async (sql, params = []) => {
     return results;
 };
 
+// Coerce free-form price/area input to a number for the decimal columns.
+// Handles: "6500000", "50,00,000", "65 Lakh", "1.24 Cr", "900-1100" (range -> first value).
+// Unparseable -> null (columns are nullable; STRICT_TRANS_TABLES rejects raw text).
+const toNum = (v) => {
+    if (v == null) return null;
+    const s = String(v).replace(/,/g, "").trim();
+    if (!s) return null;
+    const m = s.match(/(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac)?/i);
+    if (!m) return null;
+    let n = parseFloat(m[1]);
+    const unit = (m[2] || "").toLowerCase();
+    if (unit === "cr" || unit === "crore") n *= 10000000;
+    else if (unit === "lakh" || unit === "lac") n *= 100000;
+    return Number.isFinite(n) ? n : null;
+};
+
 class PropertyService {
     async getAllAmenities() { return await executeQuery("SELECT * FROM amenities WHERE status = 1"); }
     async getAllCategories() { return await executeQuery("SELECT * FROM property_categories WHERE status = 1"); }
@@ -117,7 +133,7 @@ class PropertyService {
         const ROLE_POSTER = { 4: "Owner", 5: "Broker", 6: "Developer" };
         let posterType = POSTER_TYPES.includes(data.poster_type) ? data.poster_type : (ROLE_POSTER[Number(roleId)] || "Owner");
         const sql = `INSERT INTO properties (user_id, category_id, property_title, property_for, property_type, price, area, area_unit, bedroom, bathroom, balcony, parking, furnishing, ownership, construction_status, possession_date, description, address, city, state, country, pincode, latitude, longitude, floor_plan, poster_type, property_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'Pending')`;
-        const values = [userId, data.category_id, data.property_title, data.property_for, data.property_type, data.price, data.area, data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan, posterType];
+        const values = [userId, data.category_id, data.property_title, data.property_for, data.property_type, toNum(data.price), toNum(data.area), data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan, posterType];
         const res = await executeQuery(sql, values);
 
         await executeQuery("INSERT INTO property_verification (property_id) VALUES (?)", [res.insertId]);
@@ -250,7 +266,7 @@ Status: Pending review in admin.`,
         const where = isAdmin ? "id=?" : "id=? AND user_id=?";
         const whereParams = isAdmin ? [id] : [id, userId];
         const sql = `UPDATE properties SET category_id=?, property_title=?, property_for=?, property_type=?, price=?, area=?, area_unit=?, bedroom=?, bathroom=?, balcony=?, parking=?, furnishing=?, ownership=?, construction_status=?, possession_date=?, description=?, address=?, city=?, state=?, country=?, pincode=?, latitude=?, longitude=?, floor_plan=? WHERE ${where}`;
-        const result = await executeQuery(sql, [data.category_id, data.property_title, data.property_for, data.property_type, data.price, data.area, data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan, ...whereParams]);
+        const result = await executeQuery(sql, [data.category_id, data.property_title, data.property_for, data.property_type, toNum(data.price), toNum(data.area), data.area_unit, data.bedroom || 0, data.bathroom || 0, data.balcony || 0, data.parking || 0, data.furnishing, data.ownership, data.construction_status, data.possession_date || null, data.description, data.address, data.city, data.state, data.country, data.pincode, data.latitude || null, data.longitude || null, floorPlan, ...whereParams]);
         if (!result.affectedRows) {
             const err = new Error("You are not authorized to update this property");
             err.status = 403;
