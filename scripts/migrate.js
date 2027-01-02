@@ -104,6 +104,18 @@ const CREATE_STATEMENTS = [
         CONSTRAINT fk_pa_property FOREIGN KEY (property_id) REFERENCES properties(id) ON DELETE CASCADE,
         CONSTRAINT fk_pa_amenity FOREIGN KEY (amenity_id) REFERENCES amenities(id)
     )`,
+    // Forgot-password OTP + reset token storage
+    `CREATE TABLE IF NOT EXISTS password_resets (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        mobile VARCHAR(15) NOT NULL,
+        otp VARCHAR(6) DEFAULT NULL,
+        reset_token VARCHAR(64) DEFAULT NULL,
+        expires_at DATETIME NOT NULL,
+        attempts INT NOT NULL DEFAULT 0,
+        used TINYINT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        KEY idx_mobile (mobile)
+    )`,
 ];
 
 async function main() {

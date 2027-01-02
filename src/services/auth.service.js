@@ -1,9 +1,18 @@
 const db = require("../config/db");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const jwtHelper = require("../helpers/jwt");
 const response = require("../helpers/response");
 const uploadHelper = require("../helpers/upload");
 const fileDelete = require("../helpers/fileDelete");
+
+// "+919876543210" / "919876543210" / "9876543210" -> "9876543210" (DB format)
+function normalizeMobile(raw) {
+    let digits = String(raw || "").replace(/\D/g, "");
+    if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+    else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+    return digits;
+}
 
 class AuthService {
 
@@ -953,6 +962,253 @@ class AuthService {
 
         }
 
+    }
+
+    // ===============================
+    // Forgot Password — Request OTP (email delivery)
+    // ===============================
+    async requestOtp(body) {
+        try {
+            const mobile = normalizeMobile(body.mobile);
+
+            const [users] = await db.query(
+                `SELECT id, email, full_name, status
+                 FROM users
+                 WHERE mobile = ?
+                 LIMIT 1`,
+                [mobile]
+            );
+
+            // Generic response — never reveal whether the mobile exists
+            const generic = {
+                success: true,
+                status: 200,
+                message: "If this mobile number is registered, a verification code has been sent to the registered email."
+            };
+
+            if (users.length === 0 || users[0].status !== 1) {
+                return generic;
+            }
+
+            const user = users[0];
+            if (!user.email) {
+                return generic;
+            }
+
+            // Resend cooldown — 30 seconds between requests
+            const [recent] = await db.query(
+                `SELECT id
+                 FROM password_resets
+                 WHERE mobile = ? AND created_at > (NOW() - INTERVAL 30 SECOND)
+                 LIMIT 1`,
+                [mobile]
+            );
+            if (recent.length > 0) {
+                return {
+                    success: false,
+                    status: 429,
+                    message: "Please wait a few seconds before requesting a new code."
+                };
+            }
+
+            // Invalidate any previous OTPs for this mobile
+            await db.query(
+                `UPDATE password_resets
+                 SET used = 1
+                 WHERE mobile = ? AND used = 0`,
+                [mobile]
+            );
+
+            const otp = String(Math.floor(100000 + Math.random() * 900000));
+
+            await db.query(
+                `INSERT INTO password_resets (mobile, otp, expires_at)
+                 VALUES (?, ?, NOW() + INTERVAL 5 MINUTE)`,
+                [mobile, otp]
+            );
+
+            // Fire the OTP email (fire-and-forget helper never throws)
+            const { sendMail, wrapTemplate } = require("../utils/mailer");
+            const sent = await sendMail({
+                to: user.email,
+                subject: "Your Edge Realty verification code",
+                html: wrapTemplate(
+                    "Verify your identity",
+                    `Hi ${user.full_name || "there"},<br/><br/>
+                     Use the code below to reset your password:<br/>
+                     <span style="display:inline-block;margin:12px 0;padding:10px 20px;background:#1E4C8C;color:#fff;font-size:24px;letter-spacing:6px;font-weight:bold;border-radius:6px">${otp}</span><br/><br/>
+                     This code expires in <strong>5 minutes</strong>. If you did not request this, you can safely ignore this email.`
+                )
+            });
+
+            if (!sent) {
+                return {
+                    success: false,
+                    status: 500,
+                    message: "Could not send the verification email. Please try again later."
+                };
+            }
+
+            return generic;
+        } catch (error) {
+            throw error;
+        }
+    }
+
+    // ===============================
+    // Forgot Password — Verify OTP
+    // ===============================
+    async verifyOtp(body) {
+        try {
+            const mobile = normalizeMobile(body.mobile);
+            const otp = String(body.otp || "").trim();
+
+            const [rows] = await db.query(
+                `SELECT id, attempts
+                 FROM password_resets
+                 WHERE mobile = ?
+                   AND used = 0
+                   AND otp IS NOT NULL
+                   AND expires_at > NOW()
+                 ORDER BY id DESC
+                 LIMIT 1`,
+                [mobile]
+            );
+
+            if (rows.length === 0) {
+                return {
+                    success: false,
+                    status: 400,
+                    message: "Invalid or expired OTP."
+                };
+            }
+
+            const row = rows[0];
+
+            if (row.attempts >= 5) {
+                return {
+                    success: false,
+                    status: 429,
+                    message: "Too many attempts. Please request a new code."
+                };
+            }
+
+            const [match] = await db.query(
+                `SELECT id FROM password_resets
+                 WHERE id = ? AND otp = ?`,
+                [row.id, otp]
+            );
+
+            if (match.length === 0) {
+                await db.query(
+                    `UPDATE password_resets
+                     SET attempts = attempts + 1
+                     WHERE id = ?`,
+                    [row.id]
+                );
+                return {
+                    success: false,
+                    status: 400,
+                    message: "Invalid or expired OTP."
+                };
+            }
+
+            // Success — issue single-use reset token (valid 15 minutes)
+            const resetToken = crypto.randomBytes(32).toString("hex");
+
+            await db.query(
+                `UPDATE password_resets
+                 SET otp = NULL,
+                     reset_token = ?,
+                     attempts = 0,
+                     expires_at = NOW() + INTERVAL 15 MINUTE
+                 WHERE id = ?`,
+                [resetToken, row.id]
+            );
+
+            return {
+                success: true,
+                status: 200,
+                message: "OTP verified.",
+                data: { resetToken }
+            };
+        } catch (error) {
+            throw error;
+        }
+    }
+
+    // ===============================
+    // Forgot Password — Reset Password
+    // ===============================
+    async resetPassword(body) {
+        try {
+            const mobile = normalizeMobile(body.mobile);
+            const { resetToken, newPassword } = body;
+
+            const [rows] = await db.query(
+                `SELECT id
+                 FROM password_resets
+                 WHERE mobile = ?
+                   AND reset_token = ?
+                   AND used = 0
+                   AND expires_at > NOW()
+                 LIMIT 1`,
+                [mobile, resetToken]
+            );
+
+            if (rows.length === 0) {
+                return {
+                    success: false,
+                    status: 400,
+                    message: "Invalid or expired reset token."
+                };
+            }
+
+            const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+            const [result] = await db.query(
+                `UPDATE users
+                 SET password = ?
+                 WHERE mobile = ?`,
+                [hashedPassword, mobile]
+            );
+
+            if (result.affectedRows === 0) {
+                return {
+                    success: false,
+                    status: 404,
+                    message: "User not found."
+                };
+            }
+
+            // Consume the token + all outstanding OTPs for this mobile
+            await db.query(
+                `UPDATE password_resets
+                 SET used = 1, reset_token = NULL
+                 WHERE mobile = ? AND used = 0`,
+                [mobile]
+            );
+
+            // Log activity (best-effort, same pattern as login)
+            try {
+                const [uRows] = await db.query(
+                    `SELECT id FROM users WHERE mobile = ? LIMIT 1`,
+                    [mobile]
+                );
+                if (uRows.length > 0) {
+                    const activityService = require("./activity.service");
+                    await activityService.logActivity(uRows[0].id, "PASSWORD_RESET", "user", uRows[0].id, `Password reset for mobile ending ${mobile.slice(-4)}`, null);
+                }
+            } catch (e) { /* silent */ }
+
+            return {
+                success: true,
+                status: 200,
+                message: "Password reset successfully."
+            };
+        } catch (error) {
+            throw error;
+        }
     }
 
     async logoutUser(token) {

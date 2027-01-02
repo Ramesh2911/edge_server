@@ -44,6 +44,42 @@ router.post(
 
 );
 
+router.post(
+
+    "/forgot-password",
+
+    authValidation.forgotPasswordValidation,
+
+    validate,
+
+    authController.forgotPassword
+
+);
+
+router.post(
+
+    "/verify-otp",
+
+    authValidation.verifyOtpValidation,
+
+    validate,
+
+    authController.verifyOtp
+
+);
+
+router.post(
+
+    "/reset-password",
+
+    authValidation.resetPasswordValidation,
+
+    validate,
+
+    authController.resetPassword
+
+);
+
 /*
 |--------------------------------------------------------------------------
 | Protected Routes

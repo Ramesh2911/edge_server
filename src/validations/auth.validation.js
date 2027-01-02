@@ -87,16 +87,38 @@ function isValidMobile(mobile) {
 }
 
 /**
- * Forgot Password
+ * Forgot Password (request OTP by mobile)
  */
 const forgotPasswordValidation = [
 
-    body("email")
+    body("mobile")
         .trim()
         .notEmpty()
-        .withMessage("Email is required")
-        .isEmail()
-        .withMessage("Invalid Email Address")
+        .withMessage("Mobile Number is required")
+        .isLength({ min: 10, max: 15 })
+        .withMessage("Invalid Mobile Number")
+
+];
+
+/**
+ * Verify OTP
+ */
+const verifyOtpValidation = [
+
+    body("mobile")
+        .trim()
+        .notEmpty()
+        .withMessage("Mobile Number is required")
+        .isLength({ min: 10, max: 15 })
+        .withMessage("Invalid Mobile Number"),
+
+    body("otp")
+        .notEmpty()
+        .withMessage("OTP is required")
+        .isLength({ min: 6, max: 6 })
+        .withMessage("Invalid OTP")
+        .matches(/^\d{6}$/)
+        .withMessage("OTP must be a 6-digit number")
 
 ];
 
@@ -105,11 +127,23 @@ const forgotPasswordValidation = [
  */
 const resetPasswordValidation = [
 
-    body("password")
+    body("mobile")
+        .trim()
+        .notEmpty()
+        .withMessage("Mobile Number is required")
+        .isLength({ min: 10, max: 15 })
+        .withMessage("Invalid Mobile Number"),
+
+    body("resetToken")
+        .trim()
+        .notEmpty()
+        .withMessage("Reset token is required"),
+
+    body("newPassword")
         .notEmpty()
         .withMessage("Password is required")
-        .isLength({ min: 6 })
-        .withMessage("Password must be minimum 6 characters")
+        .isLength({ min: 8 })
+        .withMessage("Password must be minimum 8 characters")
 
 ];
 
@@ -120,6 +154,8 @@ module.exports = {
     loginValidation,
 
     forgotPasswordValidation,
+
+    verifyOtpValidation,
 
     resetPasswordValidation
 

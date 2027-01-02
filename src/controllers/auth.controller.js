@@ -271,6 +271,57 @@ const changePassword = async (req, res, next) => {
 
 };
 
+// Forgot Password — request OTP (email)
+const forgotPassword = async (req, res, next) => {
+    try {
+        const result = await authService.requestOtp(req.body);
+
+        if (!result.success) {
+            return response.error(res, result.message, result.status);
+        }
+
+        return response.success(res, result.message, {}, result.status);
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Forgot Password — verify OTP, issue resetToken
+const verifyOtp = async (req, res, next) => {
+    try {
+        const result = await authService.verifyOtp(req.body);
+
+        if (!result.success) {
+            return response.error(res, result.message, result.status);
+        }
+
+        // Website reads body.resetToken, app reads body.data.resetToken — send both
+        return res.status(result.status || 200).json({
+            success: true,
+            message: result.message,
+            data: result.data,
+            resetToken: result.data.resetToken
+        });
+    } catch (error) {
+        next(error);
+    }
+};
+
+// Forgot Password — reset password with token
+const resetPassword = async (req, res, next) => {
+    try {
+        const result = await authService.resetPassword(req.body);
+
+        if (!result.success) {
+            return response.error(res, result.message, result.status);
+        }
+
+        return response.success(res, result.message, {}, result.status);
+    } catch (error) {
+        next(error);
+    }
+};
+
 const logout = async (req, res) => {
     try {
         const token = req.headers.authorization?.split(" ")[1];
@@ -292,6 +343,9 @@ module.exports = {
     updateProfile,
     removeProfilePhoto,
     changePassword,
+    forgotPassword,
+    verifyOtp,
+    resetPassword,
     logout
 
 };
